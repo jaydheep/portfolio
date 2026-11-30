@@ -3,6 +3,7 @@ import Orb from './Orb.jsx'
 import Portrait from './Portrait.jsx'
 import Showcase from './Showcase.jsx'
 import ContactModal from './ContactModal.jsx'
+import { SocialCards, SocialIcons } from './Socials.jsx'
 import { ProjectCard, SpotCard } from './Cards.jsx'
 import { Rag, Gateway, Typed } from './Demos.jsx'
 import { Counter, Reveal, useInView, useScramble } from './hooks.jsx'
@@ -174,11 +175,13 @@ export default function App() {
             <button className="btn" type="button" onClick={copy}>{copied ? 'Copied ✓' : EMAIL}</button>
           </div>
           <p className="muted" style={{ marginTop: 18 }}>Based in Chennai, India. Happy to chat in English or Tamil.</p>
+          <SocialCards />
         </div></section>
       </main>
 
       <footer><div className="wrap foot">
         <span>© 2026 Jaydheep R</span>
+        <SocialIcons />
       </div></footer>
 
       {contactOpen && <ContactModal email={EMAIL} onClose={() => setContactOpen(false)} />}

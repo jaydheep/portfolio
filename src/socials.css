@@ -1,0 +1,24 @@
+.soc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:40px;max-width:780px}
+.soc-card{--b:#b7a6ff;position:relative;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:22px;overflow:hidden;text-decoration:none;border:1px solid var(--line);background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,box-shadow .3s}
+.soc-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(280px circle at 0% 0%,color-mix(in srgb,var(--b) 24%,transparent),transparent 65%);opacity:.55;transition:opacity .3s}
+.soc-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,color-mix(in srgb,var(--b) 30%,transparent) 50%,transparent 60%);transform:translateX(-130%);transition:transform .8s ease}
+.soc-card:hover{transform:translateY(-6px);border-color:var(--b);box-shadow:0 26px 60px -26px var(--b)}
+.soc-card:hover::before{opacity:1}
+.soc-card:hover::after{transform:translateX(130%)}
+.soc-card>*{position:relative;z-index:1}
+.soc-ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;color:var(--b);background:color-mix(in srgb,var(--b) 18%,transparent);transition:transform .3s}
+.soc-card:hover .soc-ic{transform:rotate(-8deg) scale(1.08)}
+.soc-txt{display:flex;flex-direction:column;min-width:0}
+.soc-txt b{font:800 1.15rem/1.2 var(--display);letter-spacing:-.02em}
+.soc-txt small{color:var(--muted);font:500 .82rem var(--mono);overflow:hidden;text-overflow:ellipsis}
+.soc-stats{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:var(--muted);font:500 .78rem var(--mono);text-align:right}
+.soc-stats i{font-style:normal}
+.soc-stats strong{color:var(--ink)}
+.soc-go{flex:none;font-size:1.35rem;color:var(--b);transition:transform .25s}
+.soc-card:hover .soc-go{transform:translate(4px,-4px)}
+@media(max-width:420px){.soc-stats{display:none}.soc-go{margin-left:auto}}
+
+.fsoc{display:inline-flex;gap:10px}
+.fsoc a{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);transition:transform .2s,color .2s,border-color .2s,box-shadow .25s}
+.fsoc a svg{width:20px;height:20px}
+.fsoc a:hover{transform:translateY(-3px);color:var(--m);border-color:var(--m);box-shadow:0 12px 26px -12px var(--m)}
