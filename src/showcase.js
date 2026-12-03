@@ -5,6 +5,9 @@
 // Fields: name, url, blurb (one line), stack (small tags), hue (colour 0 to 360), icon (optional emoji for the cover)
 // hue guide: 0 red, 45 gold, 120 green, 200 blue, 280 purple, 320 pink
 export const showcase = [
+  { name: 'Chat Bot', url: 'https://jaydheep-chatbot.vercel.app', icon: '🤖', hue: 170,
+    blurb: 'Ask it anything about Jaydheep. Built with FastAPI and Google Gemini, it answers only about him, and tells you how to get your own chatbot built.',
+    stack: ['FastAPI', 'Gemini', 'Python'] },
   { name: 'Guess the Number', url: 'https://guess-the-number-alpha-lovat.vercel.app/', icon: '🎯', hue: 265,
     blurb: 'A tiny number guessing game. Find the secret number between 1 and 10 in as few tries as you can.',
     stack: ['Game', 'Web'] },
