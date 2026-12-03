@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './chatbot.css'
 
-// Floating chat widget. It talks to /api/chat (FastAPI + Gemini, see api/chat.py) and shows the answer live as it streams in.
+// Floating chat widget. It talks to /api/chat and shows the answer live as it streams in.
 const CHIPS = [
   ['👨‍💻', 'What does Jaydheep do?'],
   ['🚀', 'Show his projects'],
@@ -158,7 +158,7 @@ export default function ChatBot() {
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
             </button>
           </form>
-          <p className="cb-note">AI can make mistakes. Powered by Google Gemini.</p>
+          <p className="cb-note">AI can make mistakes.</p>
         </div>
       )}
 
