@@ -8,6 +8,9 @@ How it stays on topic:
   1. The system prompt only allows facts from PROFILE below.
   2. Gemini must answer in JSON: {"on_topic": bool, "answer": str}.
   3. If on_topic is false, the server ignores the model's text and sends a fixed refusal.
+
+Debugging: open /api/chat in a browser to see if the key is set, and /api/chat?test=1 to run one real
+Gemini call and see the exact error (no secrets are ever returned).
 """
 import asyncio
 import json
@@ -102,19 +105,19 @@ app = FastAPI(title="JK Bot", docs_url=None, redoc_url=None, openapi_url=None)
 
 class Turn(BaseModel):
     role: str = "user"
-    text: str = Field(default="", max_length=800)
+    text: str = ""  # trimmed in build_contents (bot replies can be long)
 
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=500)
-    history: list[Turn] = []
+    history: list[Turn] = Field(default_factory=list, max_length=40)
 
 
 _hits: dict = {}
 
 
 def too_fast(ip: str) -> bool:
-    """Best-effort limit: 15 messages a minute per visitor (resets when the server instance restarts)."""
+    """Best-effort limit: 15 requests a minute per visitor (resets when the server instance restarts)."""
     now = time.time()
     recent = [t for t in _hits.get(ip, []) if now - t < 60]
     if len(recent) >= 15:
@@ -140,9 +143,10 @@ def build_contents(body: ChatIn) -> list:
 
 
 async def ask_gemini(body: ChatIn):
+    """Returns (response_json, error_code, detail). detail is a short, secret-free description of what failed."""
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
-        return None, "not_configured"
+        return None, "not_configured", "GEMINI_API_KEY is not set in this Vercel project (or the project was not redeployed after adding it)"
     payload = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": build_contents(body),
@@ -153,7 +157,7 @@ async def ask_gemini(body: ChatIn):
             "responseSchema": SCHEMA,
         },
     }
-    last = "unavailable"
+    last, tried = "unavailable", []
     async with httpx.AsyncClient(timeout=25) as client:
         for model in MODELS:
             for attempt in range(2):
@@ -163,17 +167,23 @@ async def ask_gemini(body: ChatIn):
                         headers={"x-goog-api-key": key, "content-type": "application/json"},
                         json=payload,
                     )
-                except httpx.HTTPError:
+                except httpx.HTTPError as e:
                     last = "network"
+                    tried.append(f"{model}: {type(e).__name__}")
                     break
                 if r.status_code == 200:
-                    return r.json(), None
+                    return r.json(), None, ""
                 last = f"http_{r.status_code}"
+                try:
+                    msg = str(r.json().get("error", {}).get("message", ""))
+                except Exception:
+                    msg = r.text
+                tried.append(f"{model}: {r.status_code} {msg[:120]}")
                 if r.status_code in (429, 500, 503) and attempt == 0:
                     await asyncio.sleep(1)
                     continue
                 break  # try the next model
-    return None, last
+    return None, last, " | ".join(tried)
 
 
 def parse(data: dict):
@@ -188,26 +198,31 @@ def parse(data: dict):
 
 @app.api_route("/{path:path}", methods=["GET", "POST"])
 async def chat(request: Request, path: str = ""):
+    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or "anon"
+
     if request.method == "GET":
-        return {"ok": True, "bot": "JK Bot", "models": MODELS}
+        info = {"ok": True, "bot": "JK Bot", "models": MODELS, "key_set": bool(os.environ.get("GEMINI_API_KEY", "").strip())}
+        if request.query_params.get("test") and not too_fast(ip):
+            _, err, detail = await ask_gemini(ChatIn(message="Say hi"))
+            info["test"] = {"ok": err is None, "code": err, "detail": detail}
+        return info
 
     try:
         body = ChatIn(**(await request.json()))
     except Exception:
         return JSONResponse({"reply": "Please type a short question (up to 500 characters)."}, status_code=400)
 
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or "anon"
     if too_fast(ip):
         return JSONResponse({"reply": "You're asking very fast. Please wait a minute and try again."}, status_code=429)
 
-    data, err = await ask_gemini(body)
+    data, err, detail = await ask_gemini(body)
     if err:
-        print("gemini error:", err)
-        return JSONResponse({"reply": FAIL, "code": err}, status_code=502)
+        print("gemini error:", err, detail)
+        return JSONResponse({"reply": f"{FAIL} (code: {err})", "code": err}, status_code=502)
 
     result = parse(data)
     if result is None:
-        return JSONResponse({"reply": FAIL, "code": "bad_output"}, status_code=502)
+        return JSONResponse({"reply": f"{FAIL} (code: bad_output)", "code": "bad_output"}, status_code=502)
 
     on_topic, answer = result
     if not on_topic or not answer:

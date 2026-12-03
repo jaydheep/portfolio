@@ -50,9 +50,9 @@ export default function ChatBot() {
         body: JSON.stringify({ message: q, history }),
         signal: ctl.signal,
       })
-      const data = await res.json().catch(() => ({}))
-      if (data.reply) reply = data.reply
-    } catch { /* keep the friendly failure message */ }
+      const data = await res.json().catch(() => null)
+      reply = data && data.reply ? data.reply : FAIL + ' (code: http_' + res.status + ')'
+    } catch (e) { reply = FAIL + ' (code: ' + (e && e.name === 'AbortError' ? 'timeout' : 'network') + ')' }
     clearTimeout(timer)
     setMsgs(m => [...m, { role: 'bot', text: reply }])
     setBusy(false)
@@ -61,7 +61,7 @@ export default function ChatBot() {
   return (
     <>
       {open && (
-        <section className="cb-panel" role="dialog" aria-label="Chat with JK Bot">
+        <div className="cb-panel" role="dialog" aria-label="Chat with JK Bot">
           <header className="cb-head">
             <span className="cb-av" aria-hidden="true">JK</span>
             <div><b>JK Bot</b><small><i />Ask about Jaydheep</small></div>
@@ -84,7 +84,7 @@ export default function ChatBot() {
             </button>
           </form>
           <p className="cb-note">AI can make mistakes. Powered by Google Gemini.</p>
-        </section>
+        </div>
       )}
 
       <button type="button" className={'cb-fab' + (open ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close chat' : 'Open chat with JK Bot'}>
